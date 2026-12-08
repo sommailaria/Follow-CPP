@@ -13,14 +13,3 @@ AWalkingCube::AWalkingCube()
 
 }
 
- void AWalkingCube::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
-{
-	Super::SetupPlayerInputComponent(PlayerInputComponent);
-	if (ActorInputComponent != nullptr)
-	{
-		ActorInputComponent->SetupInputBindings(PlayerInputComponent);
-		
-	}
-	
-}
-

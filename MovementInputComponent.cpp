@@ -2,7 +2,6 @@
 #include "MovementInputComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
-#include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/LocalPlayer.h"
 
@@ -17,44 +16,29 @@ void UMovementInputComponent::BeginPlay()
 {
 	Super::BeginPlay();
 	AActor* const Owner = GetOwner();
-	if (Owner != nullptr)
+	if (Owner == nullptr)
 	{
-		RetrieveWalkComponent = Owner->FindComponentByClass<UWalkingComponent>();
+		return;
 	}
-}
-
-void UMovementInputComponent::HandleInput(const FInputActionValue& InputValue)
-{
-	
-	const FVector2D MovementInput = InputValue.Get<FVector2D>();
-	const FVector MovementDirection{ MovementInput.X, MovementInput.Y, 0 };
-	if (RetrieveWalkComponent != nullptr) 
+	RetrieveWalkComponent = Owner->FindComponentByClass<UWalkingComponent>();
+	UWorld* const World = GetWorld();
+	if (World == nullptr)
 	{
-		RetrieveWalkComponent->SetMovementDirection(MovementDirection);
+		return;
 	}
-}
-
-void UMovementInputComponent::SetupInputBindings( UInputComponent* PlayerInputComponent)
-{
-	UEnhancedInputComponent* const InputBinding = Cast<UEnhancedInputComponent>(PlayerInputComponent);
-
+	APlayerController* const PlayerController = World->GetFirstPlayerController();
+	if (PlayerController == nullptr)
+	{
+		return;
+	}
+	Owner->EnableInput(PlayerController);
+	UEnhancedInputComponent* const InputBinding = Cast<UEnhancedInputComponent>(Owner->InputComponent);
 	if (InputBinding == nullptr || MovementAction == nullptr)
 	{
 		return;
 	}
 	InputBinding->BindAction(MovementAction, ETriggerEvent::Triggered, this, &UMovementInputComponent::HandleInput);
 	InputBinding->BindAction(MovementAction, ETriggerEvent::Completed, this, &UMovementInputComponent::HandleInput);
-	APawn* const OwnerPawn = Cast<APawn>(GetOwner());
-	if (OwnerPawn == nullptr)
-	{
-		return;
-
-	}
-	APlayerController* const PlayerController = Cast<APlayerController>(OwnerPawn->GetController());
-	if (PlayerController == nullptr)
-	{
-		return;
-	}
 	ULocalPlayer* const LocalPlayer = PlayerController->GetLocalPlayer();
 	if (LocalPlayer == nullptr)
 	{
@@ -66,4 +50,16 @@ void UMovementInputComponent::SetupInputBindings( UInputComponent* PlayerInputCo
 		return;
 	}
 	InputSubsystem->AddMappingContext(MovementMapping, 0);
+
+}
+
+void UMovementInputComponent::HandleInput(const FInputActionValue& InputValue)
+{
+	
+	const FVector2D MovementInput = InputValue.Get<FVector2D>();
+	const FVector MovementDirection{ MovementInput.X, MovementInput.Y, 0 };
+	if (RetrieveWalkComponent != nullptr) 
+	{
+		RetrieveWalkComponent->SetMovementDirection(MovementDirection);
+	}
 }
